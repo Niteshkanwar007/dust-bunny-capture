@@ -1,16 +1,15 @@
 # Dust Bunnies: After Hours
 
-A browser-playable 3D gameplay study for a stylised office-cleaning game. You are the facility manager on the late shift. Dust bunnies have escaped the vents, and the morning crew is due in 90 seconds.
+A small, playable first-person 3D game prototype. Enter the office, find the animated dust bunnies, aim at them and hold Space to pull them into the vacuum.
 
-## Play
-- **WASD** to move.
-- **Mouse** to look around (click the scene to lock the pointer).
-- **Hold Space** to run the vacuum.
-- **E** or the upgrade control to fit the wider nozzle once you have 500 points.
+## Controls
+- WASD: move
+- Mouse: aim/look (pointer locks when you enter the shift; press Esc to release)
+- Hold Space: vacuum the bunny in your crosshair
+- E: buy the wider suction nozzle after reaching 500 points
+- Shift: move faster
 
-Capture dust bunnies before the shift timer expires. Consecutive captures build a score combo.
-
-## Run locally
+## Local development
 ```bash
 npm install
 npm run dev
@@ -19,7 +18,6 @@ npm run dev
 ## Build
 ```bash
 npm run build
-npm run preview
 ```
 
-This is a browser proof-of-concept built with React, Three.js and React Three Fiber. The environment, furniture, vacuum silhouette, dust-bunny forms, movement behaviours, suction interaction and HUD are composed in code for this prototype. This is a mechanics and visual-direction study, not the finished Unity production game. Production can use a Unity pipeline with dedicated character art, animation, audio, level design and platform optimisation.
+Built with React, Three.js and React Three Fiber. The office, vacuum, dust bunny forms, hop/ear animations, AI movement, suction interaction and HUD are prototype assets and behaviours composed for this browser demo. This is a gameplay proof-of-concept, not the final Unity production build.

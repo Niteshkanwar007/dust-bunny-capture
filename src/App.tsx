@@ -1,12 +1,125 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from '@react-three/drei'
-import { Crosshair, Volume2, VolumeX, BatteryCharging, Clock3, Sparkles, RotateCcw, ArrowUpRight } from 'lucide-react'
-import * as THREE from 'three'
-import World from './World'
 import { useGame } from './store'
-function Player(){const {camera}=useThree();const keys=useRef<Record<string,boolean>>({});const velocity=useRef(new THREE.Vector3());useEffect(()=>{camera.position.set(0,1.68,4.8);const down=(e:KeyboardEvent)=>{keys.current[e.code]=true};const up=(e:KeyboardEvent)=>{keys.current[e.code]=false};window.addEventListener('keydown',down);window.addEventListener('keyup',up);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}},[camera]);useFrame((_,dt)=>{const dir=new THREE.Vector3(Number(keys.current.KeyD)-Number(keys.current.KeyA),0,Number(keys.current.KeyS)-Number(keys.current.KeyW)).normalize().applyQuaternion(camera.quaternion);dir.y=0;velocity.current.lerp(dir.multiplyScalar(keys.current.ShiftLeft?5.7:3.8),Math.min(1,dt*12));camera.position.addScaledVector(velocity.current,Math.min(dt,.04));camera.position.x=THREE.MathUtils.clamp(camera.position.x,-8.9,8.9);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-10.5,10);camera.position.y=1.68});return null}
-function Clock(){const tick=useGame(s=>s.tick);const started=useGame(s=>s.started);const ended=useGame(s=>s.ended);useEffect(()=>{if(!started||ended)return;const id=window.setInterval(tick,1000);return()=>window.clearInterval(id)},[started,ended,tick]);return null}
-function Sound(){const ctx=useRef<AudioContext|null>(null);return(f:number,d=.1,t:OscillatorType='sine')=>{try{ctx.current??=new AudioContext();const o=ctx.current.createOscillator(),g=ctx.current.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.06,ctx.current.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.current.currentTime+d);o.connect(g);g.connect(ctx.current.destination);o.start();o.stop(ctx.current.currentTime+d)}catch{}}}
-export default function App(){const score=useGame(s=>s.score),captures=useGame(s=>s.captures),combo=useGame(s=>s.combo),timeLeft=useGame(s=>s.timeLeft),started=useGame(s=>s.started),ended=useGame(s=>s.ended),suction=useGame(s=>s.suction),upgrade=useGame(s=>s.upgrade),start=useGame(s=>s.start),reset=useGame(s=>s.reset),setSuction=useGame(s=>s.setSuction),upgradeVacuum=useGame(s=>s.upgradeVacuum),notify=useGame(s=>s.notify),toast=useGame(s=>s.toast),toastId=useGame(s=>s.toastId);const [muted,setMuted]=useState(false);const [help,setHelp]=useState(true);const sound=Sound();const begin=()=>{start();setHelp(false);if(!muted)sound(520,.12,'triangle')};const suctionOn=(v:boolean)=>{setSuction(v);if(v&&!muted)sound(92,.18,'sawtooth')};useEffect(()=>{if(!started)return;const down=(e:KeyboardEvent)=>{if(e.code==='Space'){e.preventDefault();suctionOn(true)}if(e.code==='KeyE'&&score>=500&&!upgrade){upgradeVacuum();notify('NOZZLE UPGRADED / WIDER PULL')}};const up=(e:KeyboardEvent)=>{if(e.code==='Space')suctionOn(false)};window.addEventListener('keydown',down);window.addEventListener('keyup',up);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}},[started,score,upgrade]);useEffect(()=>{if(!toast)return;const id=window.setTimeout(()=>notify(''),1800);return()=>window.clearTimeout(id)},[toastId]);useEffect(()=>{if(captures&&!muted)sound(Math.min(880,440+combo*42),.18,'triangle')},[captures]);
-return <main className="game-shell"><div className="scene-wrap"><Canvas shadows dpr={[1,1.6]} camera={{fov:70,near:.1,far:60}}><Suspense fallback={null}><World/><Player/><PointerLockControls/></Suspense></Canvas></div><div className="vignette"/><header className="topbar"><div className="brand"><div className="brand-mark"><span/><span/><span/></div><div><div className="brand-name">DUST BUNNIES</div><div className="brand-sub">AFTER HOURS / FACILITY 04</div></div></div><div className="shift-tag"><span className="live-dot"/> NIGHT SHIFT / 02:17 AM</div><button className="icon-button" onClick={()=>setMuted(!muted)} aria-label="Toggle sound">{muted?<VolumeX size={17}/>:<Volume2 size={17}/>}</button></header><section className="mission"><div className="eyebrow">TONIGHT'S ASSIGNMENT <span>01 / 03</span></div><h1>Clear the floor.<br/><em>Keep it quiet.</em></h1><p>The morning crew clocks in at six.<br/>These little freeloaders have other plans.</p><div className="objective"><Crosshair size={15}/> CAPTURE <b>8</b> DUST BUNNIES <span className="objective-progress">{captures}/8</span></div><div className="objective-track"><span style={{width:`${Math.min(100,captures/8*100)}%`}}/></div></section><section className="stats"><div className="stat-card"><div className="stat-label"><Clock3 size={13}/> TIME LEFT</div><div className={timeLeft<20?'stat-value danger':'stat-value'}>{String(Math.floor(timeLeft/60)).padStart(2,'0')}:{String(timeLeft%60).padStart(2,'0')}</div><div className="stat-foot">UNTIL MORNING CREW</div></div><div className="stat-card"><div className="stat-label"><Sparkles size={13}/> SHIFT SCORE</div><div className="stat-value">{score.toLocaleString('en-GB')}<small> PTS</small></div><div className="stat-foot">{combo>1?`${combo} IN A ROW`:'CAPTURE TO BUILD A COMBO'}</div></div><div className="stat-card"><div className="stat-label"><BatteryCharging size={13}/> VACUUM CELL</div><div className="battery"><i/><i/><i className={upgrade?'filled':''}/><i className={upgrade?'filled':''}/></div><div className="stat-foot">{upgrade?'TURBO NOZZLE / LV. 02':'STANDARD / LV. 01'}</div></div></section><div className="crosshair"><span/></div><div className="tool-tip"><b>THE LITTLE RED ONE</b><span>MK-I / QUIET MOTOR</span><i>{suction?'SUCTION ON':'READY'}</i></div><div className="suction-banner">{suction?'PULLING IN THE DUST':'HOLD SPACE TO SUCK'}</div><footer className="controls"><div>W A S D <small>MOVE</small></div><div>CLICK <small>LOOK</small></div><div>SPACE <small>VACUUM</small></div><button onClick={()=>{if(upgrade)notify('TURBO NOZZLE ALREADY FITTED');else if(score>=500){upgradeVacuum();notify('NOZZLE UPGRADED / WIDER PULL')}else notify(`NEED ${500-score} MORE POINTS`)}}><ArrowUpRight size={14}/> {upgrade?'UPGRADED':'UPGRADE / 500 PTS'}</button></footer>{toast&&<div className="toast" key={toastId}>{toast}</div>}{!started&&<div className="overlay"><div className="briefing-card"><div className="briefing-kicker"><span className="live-dot"/> FACILITY MANAGER / FIELD NOTE 001</div><div className="briefing-title">The office<br/><em>is not clean.</em></div><p>Someone left the vents open again. The dust bunnies are out, and they have made themselves comfortable.</p><div className="briefing-meta"><span>LOCATION <b>WEST WING</b></span><span>SHIFT <b>02:17 AM</b></span><span>THREAT <b>LOW (ISH)</b></span></div><button className="start-button" onClick={begin}>START THE SHIFT <span>↗</span></button><div className="briefing-note">90 SECONDS / ONE VACUUM / NO EXCUSES</div></div></div>}{help&&started&&<div className="corner-note">THE LITTLE ONES RUN WHEN THEY SEE YOU. GET CLOSE, THEN HOLD SPACE.</div>}{ended&&<div className="overlay"><div className="briefing-card"><div className="briefing-kicker">SHIFT REPORT / 06:00 AM</div><div className="briefing-title">{captures>=8?<>Floor looks<br/><em>beautiful.</em></>:<>Not quite<br/><em>finished.</em></>}</div><p>{captures>=8?'The morning crew will never know what happened here.':'A few are still hiding under the desks. They always do.'}</p><div className="briefing-meta"><span>CAPTURED <b>{captures}</b></span><span>FINAL SCORE <b>{score}</b></span></div><button className="start-button" onClick={reset}><RotateCcw size={15}/> RUN IT BACK <span>↗</span></button></div></div>}<Clock/></main>}
+import World from './World'
+
+function PlayerRig() {
+  const { camera } = useThree()
+  const keys = useRef<Record<string, boolean>>({})
+  const velocity = useRef({ x: 0, z: 0 })
+  useEffect(() => {
+    camera.position.set(0, 1.65, 5.5)
+    const down = (e: KeyboardEvent) => { keys.current[e.code] = true }
+    const up = (e: KeyboardEvent) => { keys.current[e.code] = false }
+    const clear = () => { keys.current = {} }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', clear)
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', clear) }
+  }, [camera])
+  useFrame((_, dt) => {
+    const forward = Number(keys.current.KeyW || keys.current.ArrowUp) - Number(keys.current.KeyS || keys.current.ArrowDown)
+    const side = Number(keys.current.KeyD || keys.current.ArrowRight) - Number(keys.current.KeyA || keys.current.ArrowLeft)
+    const direction = camera.getWorldDirection(camera.position.clone().set(0, 0, 0))
+    direction.y = 0
+    direction.normalize()
+    const right = new (direction.constructor as any)(-direction.z, 0, direction.x)
+    const speed = keys.current.ShiftLeft ? 5.4 : 3.6
+    const desiredX = (direction.x * forward + right.x * side) * speed
+    const desiredZ = (direction.z * forward + right.z * side) * speed
+    const blend = Math.min(1, dt * 10)
+    velocity.current.x += (desiredX - velocity.current.x) * blend
+    velocity.current.z += (desiredZ - velocity.current.z) * blend
+    camera.position.x = Math.max(-8.6, Math.min(8.6, camera.position.x + velocity.current.x * dt))
+    camera.position.z = Math.max(-10.5, Math.min(10.5, camera.position.z + velocity.current.z * dt))
+    camera.position.y = 1.65
+  })
+  return null
+}
+
+function ShiftClock() {
+  const tick = useGame(s => s.tick)
+  const started = useGame(s => s.started)
+  const ended = useGame(s => s.ended)
+  useEffect(() => {
+    if (!started || ended) return
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [started, ended, tick])
+  return null
+}
+
+export default function App() {
+  const controls = useRef<any>(null)
+  const score = useGame(s => s.score)
+  const captures = useGame(s => s.captures)
+  const combo = useGame(s => s.combo)
+  const timeLeft = useGame(s => s.timeLeft)
+  const started = useGame(s => s.started)
+  const ended = useGame(s => s.ended)
+  const upgrade = useGame(s => s.upgrade)
+  const suction = useGame(s => s.suction)
+  const start = useGame(s => s.start)
+  const reset = useGame(s => s.reset)
+  const setSuction = useGame(s => s.setSuction)
+  const upgradeVacuum = useGame(s => s.upgradeVacuum)
+  const notify = useGame(s => s.notify)
+  const toast = useGame(s => s.toast)
+  const toastId = useGame(s => s.toastId)
+
+  const begin = () => { start(); controls.current?.lock() }
+  useEffect(() => {
+    if (!started || ended) return
+    const down = (e: KeyboardEvent) => {
+      if (e.code === 'Space') { e.preventDefault(); setSuction(true) }
+      if (e.code === 'KeyE') {
+        if (upgrade) notify('TURBO NOZZLE IS ALREADY FITTED')
+        else if (score >= 500) { upgradeVacuum(); notify('TURBO NOZZLE FITTED · WIDER SUCTION CONE') }
+        else notify(`NEED ${500 - score} MORE POINTS FOR THE NOZZLE`)
+      }
+    }
+    const up = (e: KeyboardEvent) => { if (e.code === 'Space') setSuction(false) }
+    const blur = () => setSuction(false)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', blur)
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur) }
+  }, [started, ended, score, upgrade, setSuction, upgradeVacuum, notify])
+
+  useEffect(() => {
+    if (!toast) return
+    const id = window.setTimeout(() => notify(''), 1900)
+    return () => window.clearTimeout(id)
+  }, [toastId, toast, notify])
+
+  const time = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`
+  return <main className="game">
+    <div className="world"><Canvas shadows dpr={[1, 1.5]} camera={{ fov: 72, near: .1, far: 70 }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
+      <Suspense fallback={null}><World /><PlayerRig /><PointerLockControls ref={controls} /></Suspense>
+    </Canvas></div>
+    <div className="hud">
+      <div className="hud-brand"><span className="brand-symbol">✳</span><span>DUST BUNNIES <small>FACILITY 04 · NIGHT SHIFT</small></span></div>
+      <div className="hud-stats">
+        <div><small>TIME LEFT</small><b className={timeLeft < 20 ? 'urgent' : ''}>{time}</b></div>
+        <div><small>CAPTURED</small><b>{captures}<i> / 9</i></b></div>
+        <div><small>SHIFT SCORE</small><b>{score.toLocaleString('en-GB')}</b></div>
+      </div>
+    </div>
+    <div className="mission-chip"><span className="live"/> ASSIGNMENT <b>Catch the dust bunnies</b><div className="progress"><i style={{ width: `${Math.min(100, captures / 9 * 100)}%` }} /></div></div>
+    <div className={suction ? 'aim active' : 'aim'}><span/><i/></div>
+    <div className="vacuum-readout"><span className={suction ? 'vacuum-light on' : 'vacuum-light'}/><b>MK-I VACUUM</b><small>{suction ? 'SUCTION ENGAGED' : upgrade ? 'TURBO NOZZLE' : 'READY'}</small></div>
+    <div className="bottom-hint"><kbd>W A S D</kbd> MOVE <span/> <kbd>MOUSE</kbd> AIM <span/> <kbd>HOLD SPACE</kbd> VACUUM <span/> <kbd>E</kbd> UPGRADE</div>
+    {toast && <div className="toast" key={toastId}>{toast}</div>}
+    {!started && <div className="start-layer"><div className="start-card">
+      <div className="chapter">FACILITY 04 <span>·</span> SHIFT 001</div>
+      <h1>THE NIGHT<br/><em>SHIFT.</em></h1>
+      <p>The vents are open. Nine dust bunnies are loose in the office. Catch them before the morning crew arrives.</p>
+      <div className="how-to"><div><kbd>W A S D</kbd><span>MOVE</span></div><div><kbd>MOUSE</kbd><span>LOOK</span></div><div><kbd>SPACE</kbd><span>VACUUM</span></div></div>
+      <button onClick={begin}>ENTER THE OFFICE <span>↗</span></button>
+      <small>90 SECONDS · KEEP YOUR EYES OPEN</small>
+    </div></div>}
+    {ended && <div className="end-layer"><div className="end-card"><small>SHIFT REPORT · 06:00 AM</small><h2>{captures >= 8 ? 'FLOOR CLEARED.' : 'SHIFT OVER.'}</h2><p>{captures} of 9 dust bunnies captured</p><strong>{score.toLocaleString('en-GB')} <i>POINTS</i></strong><button onClick={reset}>PLAY ANOTHER SHIFT ↗</button></div></div>}
+    <ShiftClock />
+  </main>
+}
